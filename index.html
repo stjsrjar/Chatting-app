@@ -1,0 +1,401 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <!-- IMPORTANT: Save this file with UTF-8 Encoding for Emojis to work correctly! -->
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Chat App</title>
+    <style>
+        :root {
+            --primary-color: #FD297B;
+            --secondary-color: #FF655B;
+            --accent-color: #48BB78; /* Green for sharing */
+            --background-color: #F7F8FC;
+            --component-background: #FFFFFF;
+            --text-color: #2D3748;
+            --secondary-text-color: #A0AEC0;
+            --online-color: #48BB78;
+            --border-color: #E2E8F0;
+            --sent-bubble-color: linear-gradient(135deg, var(--secondary-color) 0%, var(--primary-color) 100%);
+        }
+        * { box-sizing: border-box; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+            margin: 0;
+            background-color: var(--background-color);
+            color: var(--text-color);
+            display: flex;
+            flex-direction: column;
+            height: 100vh;
+            overflow: hidden;
+        }
+
+        /* --- Auth Page --- */
+        #auth-container { display: flex; justify-content: center; align-items: center; height: 100%; padding: 1rem; background: var(--sent-bubble-color); }
+        .auth-form { width: 100%; max-width: 400px; padding: 2.5rem; background: var(--component-background); border-radius: 20px; box-shadow: 0 10px 30px rgba(0,0,0,0.1); text-align: center; }
+        .auth-form h2 { margin-bottom: 2rem; font-weight: 700; color: var(--text-color); }
+        .auth-form input { width: 100%; padding: 1rem; margin-bottom: 1.2rem; border: 1px solid var(--border-color); border-radius: 12px; font-size: 1rem; }
+        .auth-form button { width: 100%; padding: 1rem; background: var(--sent-bubble-color); color: white; border: none; border-radius: 12px; cursor: pointer; font-size: 1.1rem; font-weight: 600; transition: transform 0.2s; }
+        .auth-form button:hover { transform: scale(1.03); }
+        .auth-form p { margin-top: 1.5rem; }
+        .auth-form a { color: var(--primary-color); cursor: pointer; font-weight: 600; }
+
+        /* --- Main App Container --- */
+        #app-container { display: none; flex-direction: column; height: 100%; width: 100%; }
+        main { flex-grow: 1; overflow-y: auto; position: relative; }
+        .page { display: none; padding-bottom: 80px; }
+        .page.active { display: block; }
+        .page-header { padding: 1rem 1.5rem; background: var(--component-background); border-bottom: 1px solid var(--border-color); }
+        .page-header h2 { margin: 0; font-size: 1.8rem; font-weight: 700; }
+
+        /* --- Home Page --- */
+        .online-users-container { padding: 1rem; background: var(--component-background); }
+        .online-users-scroll { display: flex; align-items: center; overflow-x: auto; padding-bottom: 10px; gap: 1.5rem; }
+        .user-icon { text-align: center; cursor: pointer; }
+        .profile-pic { font-size: 3.5rem; position: relative; }
+        .online-indicator { position: absolute; bottom: 5px; right: 0; width: 15px; height: 15px; background-color: var(--online-color); border-radius: 50%; border: 3px solid var(--component-background); }
+        .user-icon-name { font-size: 0.8rem; color: var(--secondary-text-color); margin-top: 5px; }
+        #add-users-icon { font-size: 2rem; cursor: pointer; color: var(--secondary-text-color); display: flex; align-items: center; justify-content: center; width: 60px; height: 60px; background: var(--background-color); border-radius: 50%; }
+        .search-container { padding: 1rem; background: var(--component-background); }
+        #search-bar { width: 100%; padding: 0.8rem 1rem; border-radius: 10px; border: none; background: var(--background-color); font-size: 1rem; }
+        .user-list { list-style: none; padding: 0; margin: 0; background: var(--component-background); }
+        .user-list-item { display: flex; align-items: center; padding: 1rem 1.5rem; border-bottom: 1px solid var(--border-color); cursor: pointer; }
+        .user-list-item:hover { background-color: var(--background-color); }
+        .user-list-item .profile-pic { font-size: 3rem; margin-right: 1rem; }
+        .user-list-item-name { font-weight: 600; }
+        .secondary-text { font-size: 0.9rem; color: var(--secondary-text-color); }
+
+        /* --- Chat Window --- */
+        #chat-window { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: var(--background-color); z-index: 1000; flex-direction: column; }
+        #chat-header { display: flex; align-items: center; padding: 0.8rem 1rem; background: var(--component-background); box-shadow: 0 2px 5px rgba(0,0,0,0.05); }
+        #back-button { background: none; border: none; font-size: 1.8rem; cursor: pointer; color: var(--text-color); }
+        .chat-header-info { text-align: center; flex-grow: 1; }
+        #chat-with-user { margin: 0; font-size: 1.1rem; font-weight: 600; }
+        #chat-user-status { font-size: 0.8rem; color: var(--secondary-text-color); }
+        #chat-options-button { background: none; border: none; font-size: 1.8rem; cursor: pointer; color: var(--text-color); position: relative; }
+        .options-menu { display: none; position: absolute; top: 40px; right: 0; background: var(--component-background); border-radius: 8px; box-shadow: 0 2px 10px rgba(0,0,0,0.1); z-index: 10; }
+        .options-menu button { display: block; width: 100%; padding: 0.8rem 1.2rem; border: none; background: none; text-align: left; cursor: pointer; }
+        #chat-messages { flex-grow: 1; padding: 1rem; overflow-y: auto; display: flex; flex-direction: column; gap: 0.8rem; }
+        .message { padding: 0.6rem 1.2rem; border-radius: 20px; max-width: 75%; line-height: 1.4; word-wrap: break-word; }
+        .sent { background: var(--sent-bubble-color); color: white; align-self: flex-end; border-bottom-right-radius: 5px; }
+        .received { background-color: var(--component-background); color: var(--text-color); align-self: flex-start; border-bottom-left-radius: 5px; }
+        #chat-input-container { display: flex; padding: 0.8rem; background: var(--component-background); border-top: 1px solid var(--border-color); align-items: center; }
+        #message-input { flex-grow: 1; padding: 0.8rem; border: none; background-color: var(--background-color); border-radius: 20px; font-size: 1rem; }
+        #send-button { background: none; border: none; color: var(--primary-color); font-size: 2rem; cursor: pointer; margin-left: 0.8rem; font-weight: 600; }
+        
+        /* --- Profile Page --- */
+        #profile-page { padding: 1.5rem; }
+        #profile-page button { width: 100%; padding: 1rem; color: white; border: none; border-radius: 12px; font-size: 1rem; font-weight: 600; margin-top: 1rem; cursor: pointer; transition: transform 0.2s; }
+        #save-profile { background: var(--sent-bubble-color); }
+        #share-app-button { background: var(--accent-color); }
+        #logout-button { background-color: #A0AEC0; }
+        .form-group { margin-bottom: 1.5rem; }
+        label { display: block; margin-bottom: 0.5rem; font-weight: 600; color: var(--secondary-text-color); }
+        #profile-page input, #profile-page textarea { width: 100%; padding: 0.8rem; border: 1px solid var(--border-color); border-radius: 8px; font-size: 1rem; }
+        #emoji-selection { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 10px; padding: 1rem; background: var(--component-background); border-radius: 10px; }
+        #emoji-selection span { cursor: pointer; font-size: 2rem; transition: transform 0.2s; }
+        #emoji-selection span.selected { transform: scale(1.3); background-color: #e0e0e0; border-radius: 8px; }
+        
+        /* --- Bottom Navigation --- */
+        .bottom-nav { display: flex; justify-content: space-around; padding: 0.8rem 0; background: var(--component-background); border-top: 1px solid var(--border-color); position: fixed; bottom: 0; width: 100%; box-shadow: 0 -2px 10px rgba(0,0,0,0.05); }
+        .bottom-nav button { background: none; border: none; font-size: 1.8rem; cursor: pointer; color: var(--secondary-text-color); transition: color 0.2s; }
+        .bottom-nav button.active { color: var(--primary-color); }
+        
+        /* --- Modal --- */
+        #all-users-modal { display: none; position: fixed; z-index: 2000; left: 0; top: 0; width: 100%; height: 100%; overflow: auto; background-color: rgba(0,0,0,0.4); }
+        .modal-content { background-color: var(--component-background); margin: 15% auto; padding: 20px; border-radius: 10px; width: 90%; max-width: 500px; }
+        .close-button { color: #aaa; float: right; font-size: 28px; font-weight: bold; cursor: pointer; }
+    </style>
+</head>
+<body>
+
+    <div id="auth-container"></div>
+    <div id="app-container"></div>
+    <div id="chat-window"></div>
+    <div id="all-users-modal"></div>
+    
+    <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-auth.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-database.js"></script>
+
+    <script>
+        // 🔥 Paste your Firebase configuration object here
+        const firebaseConfig = {
+  apiKey: "AIzaSyDFPrR_rq8N9dWhgJ0niOuSLiZmYv6lsTw",
+  authDomain: "as-chatting-app.firebaseapp.com",
+  databaseURL: "https://as-chatting-app-default-rtdb.firebaseio.com",
+  projectId: "as-chatting-app",
+  storageBucket: "as-chatting-app.firebasestorage.app",
+  messagingSenderId: "466507936912",
+  appId: "1:466507936912:web:b42b794379c4b04bc0d415"
+};
+
+        // 🔥 Initialize Firebase
+        firebase.initializeApp(firebaseConfig);
+        const auth = firebase.auth();
+        const db = firebase.database();
+        let currentUser = null;
+        let currentChatListener = null;
+
+        const authContainer = document.getElementById('auth-container');
+        const appContainer = document.getElementById('app-container');
+        
+        const EMOJI_LIST = '🔥😢😁😘😜😆♥️😎🥸🤑🥰🤡😍😙🤗🤩🤪🥳🤠🤬👻👹👺👽😻💋👀🧒👩‍🦱👨‍🦰👨‍🦳🧔🥷👮👳👷👲🕵‍♀️👩‍🎤👨‍🌾👩‍🚒🧟‍♂️👸👼🙋‍♀️🙋‍♂️💃🕺❤️‍🩹🫶🫦❤️‍🔥🐻🦊🐸🐵🐒';
+
+        // --- AUTHENTICATION ---
+        auth.onAuthStateChanged(user => {
+            currentUser = user;
+            if (user) {
+                authContainer.style.display = 'none';
+                appContainer.style.display = 'flex';
+                setupPresence(user.uid);
+                renderApp();
+            } else {
+                authContainer.style.display = 'flex';
+                appContainer.style.display = 'none';
+                renderAuthForms();
+            }
+        });
+        
+        renderAuthForms(); // Initial render for non-logged-in users
+
+        function setupPresence(uid) {
+            const userStatusRef = db.ref(`/users/${uid}/online`);
+            const lastSeenRef = db.ref(`/users/${uid}/lastSeen`);
+            const connectedRef = db.ref('.info/connected');
+            connectedRef.on('value', snap => {
+                if (snap.val() === true) {
+                    userStatusRef.onDisconnect().set(false);
+                    lastSeenRef.onDisconnect().set(firebase.database.ServerValue.TIMESTAMP);
+                    userStatusRef.set(true);
+                }
+            });
+        }
+
+        // --- CORE APP RENDERING ---
+        function renderApp() {
+            appContainer.innerHTML = `<main id="main-content"></main><nav class="bottom-nav"><button data-page="home-page">🏠</button><button data-page="messages-page">💬</button><button data-page="friends-page">👥</button><button data-page="profile-page">👤</button><button data-page="call-page">📞</button></nav>`;
+            navigateTo('home-page');
+            attachNavListeners();
+        }
+
+        function navigateTo(pageId) {
+            document.querySelectorAll('.bottom-nav button').forEach(btn => btn.classList.toggle('active', btn.dataset.page === pageId));
+            const mainContent = document.getElementById('main-content');
+            mainContent.innerHTML = '';
+            switch (pageId) {
+                case 'home-page': mainContent.innerHTML = getHomePageHTML(); loadOnlineUsers(); document.getElementById('search-bar').addEventListener('input', handleSearch); break;
+                case 'messages-page': mainContent.innerHTML = getListPageHTML('Messages', 'chats-list'); loadChats(); break;
+                case 'friends-page': mainContent.innerHTML = getListPageHTML('Friends', 'friends-list'); loadFriends(); break;
+                case 'profile-page': mainContent.innerHTML = getProfilePageHTML(); loadProfile(); attachProfileListeners(); break;
+                case 'call-page': mainContent.innerHTML = getPlaceholderPageHTML('Calls'); break;
+            }
+        }
+
+        // --- EVENT LISTENERS ---
+        function attachNavListeners() {
+            document.querySelector('.bottom-nav').addEventListener('click', e => {
+                const button = e.target.closest('button');
+                if (button && button.dataset.page) navigateTo(button.dataset.page);
+            });
+        }
+
+        function attachProfileListeners() {
+            document.getElementById('save-profile').addEventListener('click', saveProfile);
+            document.getElementById('share-app-button').addEventListener('click', shareApp);
+            document.getElementById('logout-button').addEventListener('click', () => {
+                db.ref(`/users/${currentUser.uid}/online`).set(false);
+                auth.signOut();
+            });
+            document.getElementById('emoji-selection').addEventListener('click', e => {
+                if (e.target.tagName === 'SPAN') {
+                    document.querySelector('#emoji-selection span.selected')?.classList.remove('selected');
+                    e.target.classList.add('selected');
+                }
+            });
+        }
+        
+        // --- DATA LOADING & RENDERING FUNCTIONS ---
+        function loadOnlineUsers() {
+            const container = document.getElementById('online-users-scroll');
+            if (!container) return;
+            db.ref('users').orderByChild('online').equalTo(true).limitToFirst(10).on('value', snapshot => {
+                let html = '';
+                snapshot.forEach(child => {
+                    const user = child.val();
+                    const uid = child.key;
+                    if (uid === currentUser.uid) return;
+                    html += `<div class="user-icon" onclick="openChat('${uid}')"><div class="profile-pic">${user.profilePicture || '👤'}<div class="online-indicator"></div></div><div class="user-icon-name">${user.name.split(' ')[0]}</div></div>`;
+                });
+                html += `<div id="add-users-icon" onclick="showAllUsersModal()">+</div>`;
+                container.innerHTML = html;
+            });
+        }
+        
+        function loadChats() {
+            const list = document.getElementById('chats-list');
+            db.ref(`userChats/${currentUser.uid}`).orderByChild('timestamp').on('value', snapshot => {
+                list.innerHTML = '';
+                if (!snapshot.exists()) { list.innerHTML = '<p style="text-align:center; padding: 2rem;">No active chats.</p>'; return; }
+                snapshot.forEach(child => {
+                    const otherUserId = child.key;
+                    db.ref(`users/${otherUserId}`).once('value', userSnap => {
+                        const user = userSnap.val();
+                        if (user) list.innerHTML = createUserListItem(otherUserId, user, child.val().lastMessage) + list.innerHTML;
+                    });
+                });
+            });
+        }
+
+        function loadFriends() {
+             const list = document.getElementById('friends-list');
+             db.ref(`friends/${currentUser.uid}`).on('value', snapshot => {
+                list.innerHTML = '';
+                 if (!snapshot.exists()) { list.innerHTML = '<p style="text-align:center; padding: 2rem;">Add friends to see them here.</p>'; return; }
+                snapshot.forEach(friendSnap => {
+                    db.ref(`users/${friendSnap.key}`).once('value', userSnap => { if (userSnap.exists()) list.innerHTML += createUserListItem(friendSnap.key, userSnap.val(), `Bio: ${userSnap.val().bio}`); });
+                });
+             });
+        }
+
+        function loadProfile() {
+            db.ref(`users/${currentUser.uid}`).once('value', snapshot => {
+                const user = snapshot.val();
+                document.getElementById('profile-name').value = user.name || '';
+                document.getElementById('profile-bio').value = user.bio || '';
+                document.getElementById('emoji-selection').innerHTML = [...EMOJI_LIST].map(e => `<span class="${user.profilePicture === e ? 'selected' : ''}">${e}</span>`).join('');
+            });
+            db.ref(`blocked/${currentUser.uid}`).on('value', snapshot => {
+                const list = document.getElementById('blocked-users-list');
+                list.innerHTML = '';
+                snapshot.forEach(blockedSnap => {
+                    db.ref(`users/${blockedSnap.key}`).once('value', userSnap => { list.innerHTML += `<li>${userSnap.val().name} <button onclick="unblockUser('${blockedSnap.key}')">Unblock</button></li>`; });
+                });
+            });
+        }
+
+        // --- ACTIONS (Save, Search, Block, Friends, SHARE) ---
+        function saveProfile() {
+            const name = document.getElementById('profile-name').value;
+            const bio = document.getElementById('profile-bio').value;
+            const selectedEmoji = document.querySelector('#emoji-selection span.selected')?.textContent;
+            db.ref(`users/${currentUser.uid}`).update({ name, bio, profilePicture: selectedEmoji || '👤' }).then(() => alert('Profile saved!'));
+        }
+        
+        function shareApp() {
+            const shareData = {
+                title: 'Join me on Chat App!',
+                text: 'Let\'s chat on this cool new app I found. You can join from this link.',
+                url: window.location.href
+            };
+            if (navigator.share) {
+                navigator.share(shareData).catch(err => console.log("Share failed:", err.message));
+            } else {
+                navigator.clipboard.writeText(shareData.url).then(() => {
+                    alert('App link copied to clipboard! Send it to your friends.');
+                }).catch(() => {
+                    alert('Could not copy link. Please copy the URL from your address bar.');
+                });
+            }
+        }
+
+        function handleSearch(e) {
+            const query = e.target.value.toLowerCase();
+            const resultsDiv = document.getElementById('search-results');
+            if (query.length < 2) { resultsDiv.innerHTML = ''; return; }
+            db.ref('users').orderByChild('name').startAt(query).endAt(query + "\uf8ff").once('value', snapshot => {
+                resultsDiv.innerHTML = '';
+                snapshot.forEach(child => { if (child.key !== currentUser.uid) resultsDiv.innerHTML += createUserListItem(child.key, child.val(), child.val().email); });
+            });
+        }
+
+        function addFriend(uid) { db.ref(`friends/${currentUser.uid}/${uid}`).set(true); db.ref(`friends/${uid}/${currentUser.uid}`).set(true); alert('Friend added!'); }
+        function blockUser(uid) { if (confirm('Are you sure you want to block this user?')) { db.ref(`blocked/${currentUser.uid}/${uid}`).set(true).then(() => { alert('User blocked.'); document.getElementById('chat-window').style.display = 'none'; }); } }
+        function unblockUser(uid) { db.ref(`blocked/${currentUser.uid}/${uid}`).remove().then(() => alert('User unblocked.')); }
+
+        // --- CHAT ---
+        function openChat(otherUserId) {
+            const chatWindow = document.getElementById('chat-window');
+            if (currentChatListener) currentChatListener.ref.off('child_added', currentChatListener.callback);
+            db.ref(`blocked/${otherUserId}/${currentUser.uid}`).once('value', snapshot => {
+                if (snapshot.exists()) { alert("You cannot chat with this user as they have blocked you."); return; }
+                chatWindow.style.display = 'flex';
+                db.ref(`users/${otherUserId}`).on('value', userSnap => {
+                    chatWindow.innerHTML = getChatWindowHTML(userSnap.val());
+                    document.getElementById('back-button').onclick = () => chatWindow.style.display = 'none';
+                    document.getElementById('send-button').onclick = () => sendMessage(otherUserId);
+                    document.getElementById('message-input').onkeyup = e => { if (e.key === 'Enter') sendMessage(otherUserId); };
+                    const optionsButton = document.getElementById('chat-options-button');
+                    const menu = document.getElementById('options-menu');
+                    optionsButton.onclick = e => { e.stopPropagation(); menu.style.display = menu.style.display === 'block' ? 'none' : 'block'; };
+                    document.body.addEventListener('click', () => { if(menu) menu.style.display = 'none' }, true);
+                    document.getElementById('add-friend-btn').onclick = () => addFriend(otherUserId);
+                    document.getElementById('block-user-btn').onclick = () => blockUser(otherUserId);
+                });
+                const chatId = getChatId(currentUser.uid, otherUserId);
+                const messagesRef = db.ref(`chats/${chatId}`);
+                const messageCallback = snapshot => {
+                    const msg = snapshot.val();
+                    const chatMessages = document.getElementById('chat-messages');
+                    chatMessages.innerHTML += `<div class="message ${msg.senderId === currentUser.uid ? 'sent' : 'received'}">${msg.text}</div>`;
+                    chatMessages.scrollTop = chatMessages.scrollHeight;
+                };
+                messagesRef.limitToLast(50).on('child_added', messageCallback);
+                currentChatListener = { ref: messagesRef, callback: messageCallback };
+            });
+        }
+        
+        function sendMessage(receiverId) {
+            const messageInput = document.getElementById('message-input');
+            const text = messageInput.value.trim();
+            if (text === '') return;
+            const chatId = getChatId(currentUser.uid, receiverId);
+            const message = { text, senderId: currentUser.uid, timestamp: firebase.database.ServerValue.TIMESTAMP };
+            const newMessageKey = db.ref(`chats/${chatId}`).push().key;
+            const updates = {};
+            updates[`/chats/${chatId}/${newMessageKey}`] = message;
+            updates[`/userChats/${currentUser.uid}/${receiverId}`] = { lastMessage: text, timestamp: firebase.database.ServerValue.TIMESTAMP };
+            updates[`/userChats/${receiverId}/${currentUser.uid}`] = { lastMessage: text, timestamp: firebase.database.ServerValue.TIMESTAMP };
+            db.ref().update(updates);
+            messageInput.value = '';
+        }
+        
+        // --- MODAL ---
+        function showAllUsersModal() {
+            const modal = document.getElementById('all-users-modal');
+            modal.innerHTML = `<div class="modal-content"><span class="close-button">&times;</span><h2>All Online Users</h2><div id="all-users-modal-list" class="user-list"></div></div>`;
+            modal.style.display = 'block';
+            db.ref('users').orderByChild('online').equalTo(true).once('value', snapshot => {
+                const list = document.getElementById('all-users-modal-list');
+                snapshot.forEach(child => { if (child.key !== currentUser.uid) list.innerHTML += createUserListItem(child.key, child.val(), child.val().bio); });
+            });
+            modal.querySelector('.close-button').onclick = () => modal.style.display = 'none';
+        }
+
+        // --- UTILITY & HTML TEMPLATES ---
+        const getChatId = (uid1, uid2) => uid1 < uid2 ? `${uid1}_${uid2}` : `${uid2}_${uid1}`;
+        const createUserListItem = (uid, user, subtext) => `<div class="user-list-item" onclick="openChat('${uid}')"><div class="profile-pic">${user.profilePicture || '👤'}${user.online ? '<div class="online-indicator"></div>' : ''}</div><div><div class="user-list-item-name">${user.name}</div><div class="secondary-text">${subtext || ''}</div></div></div>`;
+        
+        function renderAuthForms() {
+            authContainer.innerHTML = `<div id="login-form" class="auth-form"><h2>Welcome Back!</h2><input type="email" id="login-email" placeholder="Email"><input type="password" id="login-password" placeholder="Password"><button>Login</button><p>No account? <a id="show-signup">Sign Up</a></p></div><div id="signup-form" class="auth-form" style="display:none;"><h2>Create Account</h2><input type="email" id="signup-email" placeholder="Email"><input type="password" id="signup-password" placeholder="Password"><button>Sign Up</button><p>Have an account? <a id="show-login">Login</a></p></div>`;
+            const handleAuthAction = (formType) => {
+                const email = document.getElementById(`${formType}-email`).value;
+                const password = document.getElementById(`${formType}-password`).value;
+                if (!email || !password) { alert("Please enter both email and password."); return; }
+                if (formType === 'login') { auth.signInWithEmailAndPassword(email, password).catch(err => alert(err.message)); }
+                else { auth.createUserWithEmailAndPassword(email, password).then(cred => { db.ref(`users/${cred.user.uid}`).set({ name: email.split('@')[0], email, bio: 'New user!', profilePicture: '😁', online: true }); }).catch(err => alert(err.message)); }
+            };
+            document.querySelector('#login-form button').onclick = () => handleAuthAction('login');
+            document.querySelector('#signup-form button').onclick = () => handleAuthAction('signup');
+            document.getElementById('show-signup').onclick = () => { document.getElementById('login-form').style.display = 'none'; document.getElementById('signup-form').style.display = 'block'; };
+            document.getElementById('show-login').onclick = () => { document.getElementById('login-form').style.display = 'block'; document.getElementById('signup-form').style.display = 'none'; };
+        }
+        
+        const getHomePageHTML = () => `<div class="page active" id="home-page"><div class="page-header"><h2>Home</h2></div><div class="online-users-container"><div id="online-users-scroll" class="online-users-scroll"></div></div><div class="search-container"><input id="search-bar" type="text" placeholder="Search for users..."></div><div id="search-results" class="user-list"></div></div>`;
+        const getListPageHTML = (title, listId) => `<div class="page active"><div class="page-header"><h2>${title}</h2></div><div id="${listId}" class="user-list"></div></div>`;
+        const getProfilePageHTML = () => `<div class="page active" id="profile-page"><div class="page-header"><h2>Profile</h2></div><div class="form-group"><label>Name</label><input type="text" id="profile-name"></div><div class="form-group"><label>Bio</label><textarea id="profile-bio"></textarea></div><div class="form-group"><label>Profile Picture</label><div id="emoji-selection"></div></div><button id="save-profile">Save Changes</button><button id="share-app-button">Share with Friends</button><button id="logout-button">Logout</button><div class="blocked-list-container"><h3>Blocked Users</h3><ul id="blocked-users-list"></ul></div></div>`;
+        const getPlaceholderPageHTML = title => `<div class="page active"><div class="page-header"><h2>${title}</h2></div><p style="text-align:center; padding: 2rem;">Coming Soon!</p></div>`;
+        const getChatWindowHTML = user => `<div id="chat-header"><button id="back-button">‹</button><div class="chat-header-info"><div id="chat-with-user">${user.name}</div><div id="chat-user-status">${user.online ? 'Online' : 'Offline'}</div></div><button id="chat-options-button">⋮<div id="options-menu" class="options-menu"><button id="add-friend-btn">Add Friend</button><button id="block-user-btn">Block User</button></div></button></div><div id="chat-messages"></div><div id="chat-input-container"><input type="text" id="message-input" placeholder="Message..."><button id="send-button">➤</button></div>`;
+    </script>
+</body>
+</html>
